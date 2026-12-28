@@ -85,7 +85,7 @@ function open(y, { reading = true, hash = true } = {}) {
   const isSealed = sealed.has(uid(y));
   $('entry').innerHTML = `
     <div class="plate">${print(y)}
-      ${y.img ? `<img src="${esc(y.img)}" alt="${esc(y.cap || (y.drawn ? 'Drawing of ' : 'Picture of ') + y.name)}"><span class="title-slip" lang="ja">${esc(y.ja)}</span>` : ''}
+      ${y.img ? `<img src="${esc(y.img)}" alt="${esc(y.cap || (y.drawn ? 'AI-generated picture of ' : 'Picture of ') + y.name)}"><span class="title-slip" lang="ja">${esc(y.ja)}</span>` : ''}
       ${isSealed ? '<span class="ofuda" lang="ja" title="Sealed">封印</span>' : ''}
       <button class="close" data-act="close">Back to the list</button>
     </div>
@@ -103,7 +103,7 @@ function open(y, { reading = true, hash = true } = {}) {
         <button data-act="prev">Previous</button><button data-act="next">Next</button>
       </div>
       <p class="credit">${y.wiki ? `<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(y.wiki)}" target="_blank" rel="noopener">Japanese Wikipedia: <span lang="ja">${esc(y.wiki)}</span></a><br>` : ''}
-        ${y.drawn ? 'Drawn for this dex from the description above, not traditional art' : y.img ? `${y.cap ? esc(y.cap) + '. ' : ''}Picture: ${esc(y.by || 'unknown artist')}, <a href="${esc(commons(y))}" target="_blank" rel="noopener">${esc(y.lic || 'Wikimedia Commons')}</a>` : 'No picture of this one on file'}</p>
+        ${y.drawn ? 'AI-generated picture (FLUX.2 klein), made from the description above. Not traditional art, and details may differ' : y.img ? `${y.cap ? esc(y.cap) + '. ' : ''}Picture: ${esc(y.by || 'unknown artist')}, <a href="${esc(commons(y))}" target="_blank" rel="noopener">${esc(y.lic || 'Wikimedia Commons')}</a>` : 'No picture of this one on file'}</p>
     </div>`;
   $('entry').scrollTop = 0;
   document.querySelector('.card[aria-current]')?.removeAttribute('aria-current');
