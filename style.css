@@ -1,0 +1,165 @@
+/* Palette from aizuri-e, the Prussian-blue prints of the 1830s, with safflower pink kept for seals. */
+:root {
+  --prussian: #153a6b;
+  --deep: #0b2349;
+  --wash: #7fa3c4;
+  --mist: #cddce7;
+  --paper: #eaf0f3;
+  --beni: #d93a5e;
+  --kihada: #f0c348;
+  --display: "Kaisei Tokumin", "Hiragino Mincho ProN", serif;
+  --body: "Albert Sans", "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scrollbar-color: var(--wash) transparent; }
+body {
+  margin: 0; background: var(--paper); color: var(--deep);
+  font: 400 16px/1.55 var(--body);
+  display: grid; grid-template-columns: minmax(380px, 33vw) minmax(0, 1fr);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--beni); outline-offset: 2px; }
+h1, h2, p, dl, dd { margin: 0; }
+
+/* Entry panel */
+.entry {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: var(--prussian); color: #fff;
+  display: flex; flex-direction: column;
+}
+.entry:focus { outline: none; }
+.plate { position: relative; flex: 0 0 46vh; min-height: 260px; overflow: hidden; }
+.plate > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--paper); }
+.plate .title-slip {
+  position: absolute; top: 18px; right: 18px; max-height: calc(100% - 36px);
+  writing-mode: vertical-rl; background: var(--kihada); color: var(--deep);
+  font: 800 25px/1.15 var(--display); letter-spacing: .06em; padding: 12px 7px;
+}
+.close { display: none; }
+.story { padding: 24px 32px 28px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.no { color: var(--mist); font-variant-numeric: tabular-nums; }
+.story h2 { font: 800 clamp(30px, 3vw, 42px)/1.1 var(--display); overflow-wrap: break-word; }
+.kana { color: var(--mist); margin-top: 6px; }
+.telling { font-size: 19px; line-height: 1.6; max-width: 58ch; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; }
+.facts dt { color: var(--mist); }
+.eyes { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: -2px; }
+.eyes svg { width: 20px; height: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row button {
+  background: transparent; color: #fff; border: 1.5px solid var(--wash); padding: 7px 14px; border-radius: 3px;
+}
+.row button:hover { background: var(--deep); }
+.row .primary { background: var(--beni); border-color: var(--beni); }
+.row .primary:hover { background: #bd2a4d; }
+.credit { margin-top: auto; font-size: 13px; color: var(--mist); }
+.credit a { color: inherit; }
+
+/* Printed tile: colour graded like a woodblock sky, with the name in kanji */
+.print {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; container-type: size;
+  background: linear-gradient(var(--ink) 0, color-mix(in srgb, var(--ink) 38%, var(--paper)) 34%, var(--paper) 78%);
+  color: var(--deep);
+}
+.print b {
+  writing-mode: vertical-rl; white-space: nowrap; font: 800 min(30cqw, 82cqh / var(--n))/1 var(--display);
+}
+.print svg { position: absolute; left: 8px; bottom: 8px; width: 22px; height: 22px; color: var(--ink); }
+.plate .print svg { width: 72px; height: 72px; left: 22px; bottom: 20px; }
+
+/* Seal (ofuda) shown on collected yokai */
+.ofuda {
+  position: absolute; left: 10px; top: 0; writing-mode: vertical-rl;
+  background: #fff; color: var(--beni); border: 2px solid var(--beni); border-top: 0;
+  font: 800 15px/1 var(--display); padding: 10px 5px 8px;
+}
+.plate .ofuda { font-size: 30px; padding: 20px 9px 14px; left: 24px; }
+
+/* Index */
+main { padding: 32px clamp(16px, 3vw, 48px) 40px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; }
+h1 { font: 800 clamp(40px, 5.4vw, 76px)/1 var(--display); letter-spacing: -.02em; color: var(--prussian); }
+h1 span { font-size: .3em; letter-spacing: .08em; white-space: nowrap; }
+.walk-cta { display: flex; flex-direction: column; gap: 6px; }
+.primary { background: var(--beni); color: #fff; border: 0; border-radius: 3px; padding: 11px 20px; font-weight: 700; }
+.primary:hover { background: #bd2a4d; }
+.walk-cta p { font-size: 14px; }
+.tools { margin-top: 26px; display: grid; gap: 14px; }
+.fields { display: flex; flex-wrap: wrap; gap: 8px; }
+.fields input { flex: 1 1 280px; }
+.fields input, .fields select {
+  background: #fff; border: 1.5px solid var(--wash); border-radius: 3px; padding: 9px 12px; min-width: 0; height: 44px;
+}
+.types { display: flex; flex-wrap: wrap; gap: 6px; }
+.types button {
+  display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1.5px solid transparent;
+  border-radius: 3px; padding: 5px 9px 5px 6px; font-size: 15px;
+}
+.types svg { width: 20px; height: 20px; color: var(--ink); }
+.types button:hover { border-color: var(--wash); }
+.types button[aria-pressed=true] { background: var(--prussian); color: #fff; }
+.types button[aria-pressed=true] svg { color: #fff; }
+.count { margin: 18px 0 10px; font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 18px 12px; }
+.card {
+  background: none; border: 0; padding: 0; text-align: left; display: block; min-width: 0;
+  content-visibility: auto; contain-intrinsic-size: 148px 260px;
+}
+.card .pic { position: relative; display: block; aspect-ratio: 4/5; overflow: hidden; background: #fff; }
+.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.card strong { display: block; margin-top: 7px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.card small { display: block; font-size: 13px; line-height: 1.4; color: #3c5678; }
+.card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.card[aria-current=true] .pic { outline: 4px solid var(--prussian); }
+.empty { grid-column: 1/-1; padding: 40px 0; }
+.empty button { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--prussian); font-weight: 700; }
+footer { margin-top: 44px; font-size: 14px; max-width: 70ch; color: #3c5678; }
+
+/* Night walk */
+dialog {
+  border: 0; padding: 0; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); color: #fff;
+  background: linear-gradient(#071630, var(--prussian) 75%, #2f5f92);
+}
+dialog::backdrop { background: rgb(7 22 48 / .72); }
+.night { padding: 28px 32px 32px; display: grid; gap: 18px; }
+.night header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.night h2 { font: 800 28px/1.2 var(--display); }
+.night .leave { white-space: nowrap; background: none; border: 0; color: var(--mist); text-decoration: underline; padding: 8px 0; }
+.night .where { color: var(--mist); }
+.night .telling { font-size: 21px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices button {
+  background: rgb(255 255 255 / .08); color: #fff; border: 1.5px solid var(--wash); border-radius: 3px;
+  padding: 12px 14px; text-align: left; font-weight: 700; min-height: 52px;
+}
+.choices button:hover:enabled { background: rgb(255 255 255 / .18); }
+.choices button:disabled { cursor: default; opacity: .5; }
+.choices button.right { background: #fff; color: var(--deep); opacity: 1; }
+.choices button.wrong { border-color: var(--beni); opacity: 1; }
+.choices span { display: block; font-weight: 400; font-size: 14px; }
+.reveal { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; }
+.reveal .pic { position: relative; aspect-ratio: 4/5; overflow: hidden; }
+.reveal img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.reveal .row { margin-top: 12px; }
+.reveal .ofuda { animation: slap .32s cubic-bezier(.2, 1.4, .4, 1) .15s backwards; }
+@keyframes slap { from { transform: translateY(-110%); } }
+
+@media (max-width: 900px) {
+  body { display: block; }
+  body.reading { overflow: hidden; }
+  .entry { position: fixed; inset: 0; height: 100dvh; z-index: 2; display: none; }
+  body.reading .entry { display: flex; }
+  .close { display: block; position: absolute; left: 12px; bottom: 12px; background: var(--deep); color: #fff; border: 0; border-radius: 3px; padding: 10px 16px; }
+  .plate .print svg { bottom: 70px; }
+  .story { padding: 20px 18px 28px; }
+  .types { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; }
+  .types button { flex: none; }
+  .fields select { flex: 1 1 40%; }
+  .fields #region { flex-basis: 100%; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 10px; }
+  .night { padding: 20px 18px 24px; }
+  .reveal { grid-template-columns: 104px 1fr; }
+}
+@media (max-width: 420px) { .choices { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
