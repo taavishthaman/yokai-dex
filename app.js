@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const entry = $('entry'), night = $('night');
 const Y = window.YOKAI;
-Y.forEach((y, i) => { y.no = i + 1; });
+Y.forEach((y, i) => { y.no = i + 1; y.old = window.TALES[y.no]; });
 
 const TYPES = {
   O: ['#a3283c', 'M5 10 3 3l6 4h6l6-4-2 7v5l-4 6H9l-4-6zM9 12h1M14 12h1M9 17h6'],
@@ -66,7 +66,7 @@ function labels() {
   const options = list => list.map(([v, s]) => `<option value="${v}">${esc(plain(s))}</option>`).join('');
   document.title = $('title').textContent = L.title;
   $('spine').textContent = L.spine;
-  $('blurb').innerHTML = tr('blurb', num(Y.length));
+  $('blurb').innerHTML = tr('blurb', num(Y.length), Object.keys(window.TALES).length);
   $('walk').innerHTML = tr('walk');
   $('q').placeholder = L.search; $('q').setAttribute('aria-label', L.searchLabel);
   $('theme').title = L.dark; $('theme').setAttribute('aria-label', L.dark);
@@ -74,7 +74,7 @@ function labels() {
   $('furigana').textContent = L.furigana; $('furigana').hidden = !ja;
   $('region').innerHTML = options([['', L.everyRegion], ...L.regions.map((s, i) => [i, s])]);
   $('danger').innerHTML = options([['', L.anyDanger], ...L.dangers.slice(1).map((s, i) => [i + 1, s])]);
-  $('show').innerHTML = options([['', L.showAll], ['art', L.showArt], ['drawn', L.showDrawn], ['sealed', L.showSealed], ['free', L.showFree]]);
+  $('show').innerHTML = options([['', L.showAll], ['old', L.showOld], ['art', L.showArt], ['drawn', L.showDrawn], ['sealed', L.showSealed], ['free', L.showFree]]);
   keep.forEach(([id, v]) => { $(id).value = v; $(id).setAttribute('aria-label', plain(L[id])); });
   $('types').innerHTML = `<button data-t="" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z"/></svg><span>${tr('all')}</span><i>${Y.length.toLocaleString()}</i></button>` + Object.entries(TYPES).map(([k, t]) => `<button data-t="${k}" aria-pressed="false" style="--ink:${t[0]}">${icon(k)}<span>${ruby(L.types[k])}</span><i>${Y.filter(y => y.type === k).length}</i></button>`).join('');
   $('types').setAttribute('aria-label', plain(L.type));
@@ -91,7 +91,7 @@ function filter() {
   const q = fold($('q').value.trim()), r = $('region').value, d = $('danger').value, s = $('show').value;
   let list = Y.filter(y => (!state.type || y.type === state.type) && (!r || y.region === +r) && (!d || y.danger === +d)
     && (!q || y.key.includes(q) || ja && y.keyJa?.includes(q))
-    && (!s || (s === 'art' ? !!y.img && !y.drawn : s === 'drawn' ? !!y.drawn : (s === 'sealed') === sealed.has(uid(y)))));
+    && (!s || (s === 'old' ? !!y.old : s === 'art' ? !!y.img && !y.drawn : s === 'drawn' ? !!y.drawn : (s === 'sealed') === sealed.has(uid(y)))));
   if (q) {
     const rank = y => y.nameKey.split('|').includes(q) ? 0 : y.nameKey.startsWith(q) ? 1 : y.nameKey.includes(q) ? 2 : 3;
     list = list.map(y => [rank(y), y]).sort((a, b) => a[0] - b[0] || a[1].no - b[1].no).map(x => x[1]);
@@ -114,7 +114,7 @@ function reset() {
 
 /* Entry */
 const eye = on => `<svg viewBox="0 0 20 14"${on ? ' class="on"' : ''} aria-hidden="true"><path d="M1 7c4-7 14-7 18 0-4 7-14 7-18 0z"/>${on ? '<circle cx="10" cy="7" r="3.200"/>' : ''}</svg>`;
-function open(y) {
+function open(y, showTale = false) {
   stopVoice();
   state.current = y;
   entry.setAttribute('aria-label', nameOf(y));
@@ -137,7 +137,7 @@ function open(y) {
           <dt>${tr('danger')}</dt><dd><span class="eyes">${[1, 2, 3, 4, 5].map(i => eye(i <= y.danger)).join('')}</span>${ruby(L.dangers[y.danger])}</dd>
         </dl>
         ${'speechSynthesis' in window ? `<div class="row"><button data-act="speak">${tr('speak')}</button></div>` : ''}
-        <section class="tale"><h3>${tr('story')}</h3><p class="note">${tr('storyNote')}</p><div id="tale" aria-busy="true"><p class="note">${tr('loading')}</p></div></section>
+        <section class="tale">${y.old ? oldHead(y) : `<div class="row"><button data-act="tale" aria-controls="tale"></button></div>`}<div id="tale"></div></section>
         <p class="credit">${y.wiki ? `<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(y.wiki)}" target="_blank" rel="noopener">${tr('wiki')}<span lang="ja">${esc(y.wiki)}</span></a><br>` : ''}
           ${y.drawn ? tr('drawn') : y.img ? `${y.cap ? ruby(capOf(y)) + L.stop : ''}${tr('picture')}${y.by ? esc(y.by) : tr('unknown')}, <a href="${esc(commons(y))}" target="_blank" rel="noopener">${esc(y.lic || 'Wikimedia Commons')}</a>` : tr('noPicture')}</p>
       </div>
@@ -145,25 +145,43 @@ function open(y) {
     </div></div>`;
   showFurigana();
   if (!entry.open) entry.showModal();
-  tell(y);
+  toggleTale(!!y.old || showTale);
   history.replaceState(null, '', '#' + y.no);
 }
-/* Stories: 50 to a file, fetched when an entry in that group is first opened */
+/* Stories. 42 entries have an old tale, one file each. The rest have an AI-written story, 50 to a file,
+   fetched only when the reader asks for it. */
+function oldHead(y) {
+  const [, title, book, part, titleJa] = y.old, [by, name, year] = window.BOOKS[book];
+  return `<h3>${ja ? ruby(titleJa) : esc(title)}</h3><p class="note">${tr('oldBy', by, name, year)} <a href="https://www.gutenberg.org/ebooks/${book}" target="_blank" rel="noopener">${tr(part ? 'oldPart' : 'oldBook')}</a></p>`
+    + (L.oldLead[y.no] ? `<p class="note">${ruby(L.oldLead[y.no])}</p>` : '') + (L.oldNote ? `<p class="note">${tr('oldNote')}</p>` : '');
+}
 const shelves = {};
 const PER = 50;
-function shelf(lang, i) {
-  const url = `stories/${lang}/${i}.json?v=5`;
-  return shelves[url] ||= fetch(url).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { delete shelves[url]; throw e; });
+function shelf(path, as = 'json') {
+  const url = `stories/${path}?v=6`;
+  return shelves[url] ||= fetch(url).then(r => { if (!r.ok) throw r.status; return r[as](); }).catch(e => { delete shelves[url]; throw e; });
+}
+function toggleTale(show) {
+  const y = state.current, b = entry.querySelector('[data-act=tale]'), box = $('tale');
+  if (b) { b.innerHTML = tr(show ? 'hideStory' : 'story'); b.setAttribute('aria-expanded', show); }
+  box.hidden = !show;
+  if (show) tell(y); else box.innerHTML = '';
 }
 async function tell(y) {
-  const i = Math.floor((y.no - 1) / PER), k = (y.no - 1) % PER, mine = ja;
+  const box = $('tale'), i = Math.floor((y.no - 1) / PER), k = (y.no - 1) % PER;
+  box.innerHTML = `<p class="note">${tr('loading')}</p>`;
+  box.setAttribute('aria-busy', true);
   let html;
   try {
-    const own = (await shelf(root.lang, i))[k];
-    html = own ? rich(own) : `<p class="note">${tr('missing')}</p><div lang="en">${rich((await shelf('en', i))[k])}</div>`;
+    if (y.old) {
+      const own = ja && await shelf(`tales/ja/${y.old[0]}.txt`, 'text').catch(() => '');
+      html = own ? rich(own) : `${ja ? `<p class="note">${tr('missing')}</p>` : ''}<div lang="en">${rich(await shelf(`tales/${y.old[0]}.txt`, 'text'))}</div>`;
+    } else {
+      const own = (await shelf(`${root.lang}/${i}.json`))[k];
+      html = `<p class="note">${tr('storyNote')}</p>` + (own ? rich(own) : `<p class="note">${tr('missing')}</p><div lang="en">${rich((await shelf(`en/${i}.json`))[k])}</div>`);
+    }
   } catch { html = `<p class="note">${tr('failed')}</p>`; }
-  const box = $('tale');
-  if (state.current !== y || mine !== ja || !box) return; // the reader has turned the page
+  if ($('tale') !== box || box.hidden) return; // the reader has turned the page or closed the story
   box.innerHTML = html;
   box.removeAttribute('aria-busy');
 }
@@ -287,7 +305,7 @@ $('grid').addEventListener('click', e => {
 entry.addEventListener('click', e => {
   if (e.target === entry) return entry.close();
   const a = e.target.closest('[data-act]')?.dataset.act;
-  if (a === 'speak') speak(state.current); if (a === 'prev') step(-1); if (a === 'next') step(1); if (a === 'close') entry.close(); if (a === 'lang') setLang(); if (a === 'furigana') setFurigana();
+  if (a === 'speak') speak(state.current); if (a === 'prev') step(-1); if (a === 'next') step(1); if (a === 'close') entry.close(); if (a === 'lang') setLang(); if (a === 'furigana') setFurigana(); if (a === 'tale') toggleTale($('tale').hidden);
 });
 $('walk').addEventListener('click', meet);
 addEventListener('keydown', e => {
@@ -326,7 +344,7 @@ setTheme(root.dataset.theme);
 /* Language and furigana: Japanese browsers start in Japanese, and the choice is remembered */
 let entriesJa;
 function loadJa() { // the 1,005 entries themselves, in Japanese
-  return entriesJa ||= fetch('stories/ja/entries.json?v=5').then(r => { if (!r.ok) throw r.status; return r.json(); })
+  return entriesJa ||= fetch('stories/ja/entries.json?v=6').then(r => { if (!r.ok) throw r.status; return r.json(); })
     .then(list => list.forEach(([text, cap], i) => {
       const y = Y[i]; y.textJa = text; y.capJa = cap;
       y.keyJa = fold(plain(text)) + '|' + fold(kana(text));
@@ -342,7 +360,7 @@ async function setLang() {
   ja = !ja; root.lang = ja ? 'ja' : 'en';
   store('lang', root.lang);
   await draw();
-  if (entry.open) { const list = state.list; open(state.current); state.list = list; if (inEntry) entry.querySelector('[data-act=lang]').focus(); }
+  if (entry.open) { const list = state.list; open(state.current, !$('tale').hidden); state.list = list; if (inEntry) entry.querySelector('[data-act=lang]').focus(); }
 }
 function setFurigana() {
   root.dataset.furigana = root.dataset.furigana === 'on' ? 'off' : 'on';
