@@ -1,51 +1,72 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yokai-Dex</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23153a6b'/><circle cx='16' cy='16' r='9' fill='%23eaf0f3'/><circle cx='16' cy='16' r='4' fill='%23d93a5e'/></svg>">
+<meta name="theme-color" content="#f6c61b">
+<script>
+// Set the theme before anything is drawn, so dark mode never flashes light.
+(() => {
+  let t; try { t = localStorage.getItem('yokaidex.theme'); } catch { /* private mode */ }
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23f6c61b'/><path d='M3 16c6-11 20-11 26 0-6 11-20 11-26 0z' fill='%23fff' stroke='%23000' stroke-width='2.500'/><circle cx='16' cy='16' r='5' fill='%23c8281e'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@500;800&family=Albert+Sans:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Albert+Sans:wght@400;500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<aside id="entry" class="entry" aria-label="Yokai entry" tabindex="-1"></aside>
-
-<main>
-  <header class="top">
-    <h1>Yokai-Dex <span lang="ja">妖怪図鑑</span></h1>
+<header class="cover">
+  <p class="spine" lang="ja" aria-hidden="true">妖怪図鑑</p>
+  <div class="title">
+    <h1>Yokai-Dex</h1>
+    <p id="blurb"></p>
     <div class="walk-cta">
       <button id="walk" class="primary">Go on a night walk</button>
       <p id="progress"></p>
     </div>
-  </header>
-
-  <div class="tools">
-    <div class="fields">
-      <input id="q" type="search" placeholder="Search by name, kanji, kana or story" aria-label="Search yokai" autocomplete="off" spellcheck="false">
-      <select id="region" aria-label="Region"></select>
-      <select id="danger" aria-label="Danger"></select>
-      <select id="show" aria-label="Show">
-        <option value="">All entries</option>
-        <option value="art">Linked art and photos</option>
-        <option value="drawn">AI-generated pictures</option>
-        <option value="sealed">Sealed</option>
-        <option value="free">Not sealed yet</option>
-      </select>
-    </div>
-    <div id="types" class="types" role="group" aria-label="Type"></div>
   </div>
+  <div id="parade" class="parade"></div>
+</header>
 
-  <p id="count" class="count" role="status"></p>
-  <div id="grid" class="grid"></div>
-  <footer>Pictures come from Wikimedia Commons and The Met, with credits on each entry. Where none was found, the picture is AI-generated from the description and is not traditional art. Danger ratings are this dex's own. Tales vary by village, so treat each entry as one telling.</footer>
-</main>
+<div class="bar">
+  <div class="find">
+    <input id="q" type="search" placeholder="Search names, kanji or stories" aria-label="Search yokai" autocomplete="off" spellcheck="false">
+    <button id="theme" class="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
+    </button>
+  </div>
+  <div class="selects">
+    <select id="region" aria-label="Region"></select>
+    <select id="danger" aria-label="Danger"></select>
+    <select id="show" aria-label="Show">
+      <option value="">All entries</option>
+      <option value="art">Linked art and photos</option>
+      <option value="drawn">AI-generated pictures</option>
+      <option value="sealed">Sealed</option>
+      <option value="free">Not sealed yet</option>
+    </select>
+  </div>
+</div>
 
-<dialog id="night" aria-label="Night walk"></dialog>
+<div class="index" id="index">
+  <div id="types" class="types" role="group" aria-label="Type"></div>
+  <main>
+    <p id="count" class="count" role="status"></p>
+    <div id="grid" class="grid"></div>
+    <footer>Pictures come from Wikimedia Commons and The Met, with credits on each entry. Where none was found, the picture is AI-generated from the description and is not traditional art. Danger ratings are this dex's own. Tales vary by village, so treat each entry as one telling.</footer>
+  </main>
+</div>
+
+<dialog id="entry" class="entry" aria-label="Yokai entry"></dialog>
+<dialog id="night" class="night-walk" aria-label="Night walk"></dialog>
 
 <script src="yokai.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

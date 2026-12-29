@@ -45,14 +45,15 @@ function print(y) {
 }
 const picture = y => print(y) + (y.img ? `<img src="${esc(thumb(y))}" alt="" loading="lazy" decoding="async">` : '')
   + (sealed.has(uid(y)) ? '<span class="ofuda" lang="ja" title="Sealed">封印</span>' : '');
-// If a picture can't load, the printed name underneath shows instead.
+// The printed name underneath shows until the picture arrives, and stays if it can't load.
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('here'); }, true);
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 
 /* Index */
 const state = { type: '', list: Y, current: null };
 $('region').innerHTML = '<option value="">Every region</option>' + REGIONS.map((r, i) => `<option value="${i}">${r}</option>`).join('');
 $('danger').innerHTML = '<option value="">Any danger</option>' + DANGER.slice(1).map((d, i) => `<option value="${i + 1}">${d}</option>`).join('');
-$('types').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button data-t="${k}" aria-pressed="false" style="--ink:${t[1]}">${icon(k)}${t[0]}</button>`).join('');
+$('types').innerHTML = `<button data-t="" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z"/></svg>All yokai<i>${Y.length.toLocaleString()}</i></button>` + Object.entries(TYPES).map(([k, t]) => `<button data-t="${k}" aria-pressed="false" style="--ink:${t[1]}">${icon(k)}${t[0]}<i>${Y.filter(y => y.type === k).length}</i></button>`).join('');
 
 function filter() {
   const q = fold($('q').value.trim()), r = $('region').value, d = $('danger').value, s = $('show').value;
@@ -65,61 +66,65 @@ function filter() {
   }
   state.list = list;
   $('count').textContent = list.length === Y.length ? `${Y.length.toLocaleString()} yokai, in Japanese reading order` : `${list.length.toLocaleString()} of ${Y.length.toLocaleString()} yokai`;
-  $('grid').innerHTML = list.map(y => `<button class="card" data-no="${y.no}"${y === state.current ? ' aria-current="true"' : ''}><span class="pic">${picture(y)}</span><strong>${esc(y.name)}</strong><small><span lang="ja">${esc(y.ja)}</span></small></button>`).join('')
+  $('grid').innerHTML = list.map(y => `<button class="card" data-no="${y.no}"><span class="pic">${picture(y)}</span><strong>${esc(y.name)}</strong><small><span lang="ja">${esc(y.ja)}</span></small></button>`).join('')
     || '<p class="empty">No yokai match these filters. <button id="reset">Clear the filters</button></p>';
 }
 function progress() {
   $('progress').textContent = sealed.size ? `${Y.filter(y => sealed.has(uid(y))).length} of ${Y.length.toLocaleString()} sealed` : 'Name a yokai from its story to seal it';
 }
+const markType = () => document.querySelectorAll('.types button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === state.type));
+// After a filter change deep in the list, go back to its start.
+const toStart = () => { if ($('index').getBoundingClientRect().top < 0) $('index').scrollIntoView(); };
 function reset() {
   state.type = ''; $('q').value = $('region').value = $('danger').value = $('show').value = '';
-  document.querySelectorAll('.types button').forEach(b => b.setAttribute('aria-pressed', 'false'));
-  filter();
+  markType(); filter();
 }
 
 /* Entry */
-const eye = on => `<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7c4-7 14-7 18 0-4 7-14 7-18 0z" fill="${on ? '#fff' : 'none'}" stroke="#7fa3c4" stroke-width="1.300"/>${on ? '<circle cx="10" cy="7" r="3.200" fill="#d93a5e"/>' : ''}</svg>`;
-function open(y, { reading = true, hash = true } = {}) {
+const entry = $('entry');
+const eye = on => `<svg viewBox="0 0 20 14"${on ? ' class="on"' : ''} aria-hidden="true"><path d="M1 7c4-7 14-7 18 0-4 7-14 7-18 0z"/>${on ? '<circle cx="10" cy="7" r="3.200"/>' : ''}</svg>`;
+function open(y) {
   stopVoice();
   state.current = y;
-  const isSealed = sealed.has(uid(y));
-  $('entry').innerHTML = `
+  entry.setAttribute('aria-label', y.name);
+  entry.innerHTML = `<div class="spread">
     <div class="plate">${print(y)}
-      ${y.img ? `<img src="${esc(y.img)}" alt="${esc(y.cap || (y.drawn ? 'AI-generated picture of ' : 'Picture of ') + y.name)}"><span class="title-slip" lang="ja">${esc(y.ja)}</span>` : ''}
-      ${isSealed ? '<span class="ofuda" lang="ja" title="Sealed">封印</span>' : ''}
-      <button class="close" data-act="close">Back to the list</button>
+      ${y.img ? `<img src="${esc(y.img)}" alt="${esc(y.cap || (y.drawn ? 'AI-generated picture of ' : 'Picture of ') + y.name)}">` : ''}
+      ${sealed.has(uid(y)) ? '<span class="ofuda" lang="ja" title="Sealed">封印</span>' : ''}
     </div>
-    <div class="story">
-      <div><p class="no">No. ${String(y.no).padStart(4, '0')}</p><h2>${esc(y.name)}</h2>
-        <p class="kana" lang="ja">${esc(y.ja)}${y.kana === y.ja ? '' : `（${esc(y.kana)}）`}</p></div>
-      <p class="telling">${esc(y.text)}</p>
-      <dl class="facts">
-        <dt>Type</dt><dd>${TYPES[y.type][0]}</dd>
-        <dt>Found</dt><dd>${REGIONS[y.region]}</dd>
-        <dt>Danger</dt><dd><span class="eyes">${[1, 2, 3, 4, 5].map(i => eye(i <= y.danger)).join('')}</span>${DANGER[y.danger]}</dd>
-      </dl>
-      <div class="row">
-        ${'speechSynthesis' in window ? '<button data-act="speak">Read aloud</button>' : ''}
-        <button data-act="prev">Previous</button><button data-act="next">Next</button>
+    <div class="slip" lang="ja" aria-hidden="true" style="--n:${[...y.ja].length + 2}">${esc(y.ja)}</div>
+    <div class="page">
+      <div class="story">
+        <div class="head"><span>No. ${String(y.no).padStart(4, '0')}</span><button class="close" data-act="close">Close</button></div>
+        <div><h2>${esc(y.name)}</h2>
+          <p class="kana" lang="ja">${esc(y.ja)}${y.kana === y.ja ? '' : `（${esc(y.kana)}）`}</p></div>
+        <p class="telling">${esc(y.text)}</p>
+        <dl class="facts">
+          <dt>Type</dt><dd>${TYPES[y.type][0]}</dd>
+          <dt>Found</dt><dd>${REGIONS[y.region]}</dd>
+          <dt>Danger</dt><dd><span class="eyes">${[1, 2, 3, 4, 5].map(i => eye(i <= y.danger)).join('')}</span>${DANGER[y.danger]}</dd>
+        </dl>
+        ${'speechSynthesis' in window ? '<div class="row"><button data-act="speak">Read aloud</button></div>' : ''}
+        <p class="credit">${y.wiki ? `<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(y.wiki)}" target="_blank" rel="noopener">Japanese Wikipedia: <span lang="ja">${esc(y.wiki)}</span></a><br>` : ''}
+          ${y.drawn ? 'AI-generated picture (FLUX.2 klein), made from the description above. Not traditional art, and details may differ' : y.img ? `${y.cap ? esc(y.cap) + '. ' : ''}Picture: ${esc(y.by || 'unknown artist')}, <a href="${esc(commons(y))}" target="_blank" rel="noopener">${esc(y.lic || 'Wikimedia Commons')}</a>` : 'No picture of this one on file'}</p>
       </div>
-      <p class="credit">${y.wiki ? `<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(y.wiki)}" target="_blank" rel="noopener">Japanese Wikipedia: <span lang="ja">${esc(y.wiki)}</span></a><br>` : ''}
-        ${y.drawn ? 'AI-generated picture (FLUX.2 klein), made from the description above. Not traditional art, and details may differ' : y.img ? `${y.cap ? esc(y.cap) + '. ' : ''}Picture: ${esc(y.by || 'unknown artist')}, <a href="${esc(commons(y))}" target="_blank" rel="noopener">${esc(y.lic || 'Wikimedia Commons')}</a>` : 'No picture of this one on file'}</p>
-    </div>`;
-  $('entry').scrollTop = 0;
-  document.querySelector('.card[aria-current]')?.removeAttribute('aria-current');
-  document.querySelector(`.card[data-no="${y.no}"]`)?.setAttribute('aria-current', 'true');
-  if (reading && matchMedia('(max-width: 900px)').matches) { document.body.classList.add('reading'); $('entry').focus({ preventScroll: true }); }
-  if (hash) history.replaceState(null, '', '#' + y.no);
+      <div class="turn row"><button data-act="prev">Previous</button><button data-act="next">Next</button></div>
+    </div></div>`;
+  if (!entry.open) entry.showModal();
+  history.replaceState(null, '', '#' + y.no);
 }
-function close() {
-  stopVoice(); document.body.classList.remove('reading');
-  document.querySelector('.card[aria-current]')?.focus();
-}
+// Runs however the entry was closed: button, Escape or a click outside it.
+entry.addEventListener('close', () => {
+  stopVoice();
+  history.replaceState(null, '', location.pathname + location.search);
+  const card = document.querySelector(`.card[data-no="${state.current.no}"]`);
+  card?.scrollIntoView({ block: 'nearest' });
+  card?.focus({ preventScroll: true });
+});
 function step(n) {
   const l = state.list.length ? state.list : Y, i = l.indexOf(state.current);
-  const y = l[i < 0 ? 0 : (i + n + l.length) % l.length];
-  open(y);
-  document.querySelector(`.card[data-no="${y.no}"]`)?.scrollIntoView({ block: 'nearest' });
+  open(l[i < 0 ? 0 : (i + n + l.length) % l.length]);
+  entry.querySelector(`[data-act=${n < 0 ? 'prev' : 'next'}]`).focus(); // redrawn, so keep the keyboard's place
 }
 
 /* Voice */
@@ -193,7 +198,7 @@ function answer(i) {
   $('reveal').querySelector('.primary').focus({ preventScroll: true });
   $('reveal').scrollIntoView({ block: 'nearest' });
 }
-night.addEventListener('close', () => { filter(); if (state.current) open(state.current, { reading: false }); });
+night.addEventListener('close', filter);
 night.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.i) return answer(+b.dataset.i);
@@ -204,33 +209,57 @@ night.addEventListener('click', e => {
 
 /* Events */
 let timer;
-$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(filter, 120); });
-['region', 'danger', 'show'].forEach(id => $(id).addEventListener('change', filter));
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { filter(); toStart(); }, 120); });
+['region', 'danger', 'show'].forEach(id => $(id).addEventListener('change', () => { filter(); toStart(); }));
 $('types').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   state.type = state.type === b.dataset.t ? '' : b.dataset.t;
-  document.querySelectorAll('.types button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === state.type));
-  filter();
+  markType(); filter(); toStart();
 });
 $('grid').addEventListener('click', e => {
   if (e.target.id === 'reset') return reset();
   const c = e.target.closest('.card'); if (c) open(Y[c.dataset.no - 1]);
 });
-$('entry').addEventListener('click', e => {
+entry.addEventListener('click', e => {
+  if (e.target === entry) return entry.close();
   const a = e.target.closest('[data-act]')?.dataset.act;
-  if (a === 'speak') speak(state.current); if (a === 'prev') step(-1); if (a === 'next') step(1); if (a === 'close') close();
+  if (a === 'speak') speak(state.current); if (a === 'prev') step(-1); if (a === 'next') step(1); if (a === 'close') entry.close();
 });
 $('walk').addEventListener('click', meet);
 addEventListener('keydown', e => {
   if (night.open || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Escape' && document.body.classList.contains('reading')) return close();
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  if (!entry.open) { if (e.key === '/') { e.preventDefault(); $('q').focus(); } return; }
   if (e.key === 'ArrowRight') step(1);
   if (e.key === 'ArrowLeft') step(-1);
 });
 const fromHash = () => Y[parseInt(location.hash.slice(1), 10) - 1];
-addEventListener('hashchange', () => { const y = fromHash(); if (y) open(y, { hash: false }); });
+addEventListener('hashchange', () => { const y = fromHash(); if (y) open(y); });
+
+/* Cover: Toriyama Sekien's ink drawings, printed on the cover colour */
+const PARADE = ['Kasha', 'Aoandon', 'Kamaitachi', 'Itsumade', 'Wanyūdō', 'Kejōrō'];
+$('parade').innerHTML = PARADE.map(n => Y.find(y => y.name === n)).filter(Boolean)
+  .map(y => `<button data-no="${y.no}" aria-label="${esc(y.name)}" title="${esc(y.name)}"><img src="${esc(y.img)}" alt=""></button>`).join('');
+$('parade').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(Y[b.dataset.no - 1]); });
+$('blurb').textContent = `${Y.length.toLocaleString()} ghosts, demons and haunted umbrellas from every corner of Japan.`;
+
+/* Theme: follows the device until the reader picks one */
+const root = document.documentElement;
+function setTheme(t) {
+  root.dataset.theme = t;
+  $('theme').setAttribute('aria-checked', t === 'dark');
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#26337a' : '#f6c61b';
+}
+$('theme').addEventListener('click', () => {
+  const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(t);
+  try { localStorage.setItem('yokaidex.theme', t); } catch { /* private mode */ }
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  let saved; try { saved = localStorage.getItem('yokaidex.theme'); } catch { /* private mode */ }
+  if (!saved) setTheme(e.matches ? 'dark' : 'light');
+});
+setTheme(root.dataset.theme);
 
 filter(); progress();
-open(fromHash() || Y.find(y => y.name === 'Nekomata') || Y[0], { reading: !!fromHash(), hash: false });
+if (fromHash()) open(fromHash());
