@@ -62,6 +62,7 @@ h1, h2 { font-weight: 400; }
   background: var(--spine); color: var(--spine-text); writing-mode: vertical-rl; text-align: center;
   font: 400 58px/1 var(--display); letter-spacing: .06em; padding: 0 17px;
 }
+html[lang=ja] .spine { font-size: 42px; letter-spacing: 0; white-space: nowrap; }
 .title { padding: 34px 20px 32px clamp(20px, 3vw, 44px); display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
 h1 { font: 400 clamp(44px, 7vw, 104px)/.95 var(--display); letter-spacing: -.035em; white-space: nowrap; }
 #blurb { font-size: 19px; line-height: 1.45; max-width: 36ch; color: var(--text); }
@@ -91,7 +92,8 @@ h1 { font: 400 clamp(44px, 7vw, 104px)/.95 var(--display); letter-spacing: -.035
 .find { display: contents; }
 .find input { flex: 1 1 280px; min-width: 0; }
 .bar > .selects { order: 1; }
-.theme { order: 2; }
+.lang { order: 2; }
+.theme { order: 3; }
 .selects { display: flex; gap: 8px; }
 .bar input, .bar select, .theme { height: 46px; background: var(--raised); border: 1.5px solid var(--line); border-radius: 6px; }
 .bar input { padding: 0 14px; }
@@ -104,6 +106,9 @@ h1 { font: 400 clamp(44px, 7vw, 104px)/.95 var(--display); letter-spacing: -.035
 #region { max-width: 230px; }
 .theme { flex: 0 0 46px; padding: 0; display: grid; place-items: center; }
 .theme:hover { border-color: var(--text); }
+.lang { flex: none; height: 46px; padding: 0 14px; background: var(--raised); border: 1.5px solid var(--line); border-radius: 6px; font-weight: 700; white-space: nowrap; }
+.lang:hover { border-color: var(--text); }
+.furigana[aria-pressed=true] { background: var(--action); border-color: var(--action); color: var(--action-text); }
 .theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme .sun { display: none; }
 [data-theme=dark] .theme .sun { display: block; }
@@ -152,6 +157,13 @@ footer { margin-top: 52px; font-size: 14px; max-width: 70ch; color: var(--muted)
 .print b { writing-mode: vertical-rl; white-space: nowrap; font: 400 min(28cqw, 78cqh / var(--n))/1 var(--display); }
 .print svg { position: absolute; left: 8px; bottom: 8px; width: 24px; height: 24px; color: var(--ink); }
 
+/* Furigana */
+rt { font-size: .5em; font-family: var(--body); font-weight: 500; letter-spacing: 0; user-select: none; }
+[data-furigana=off] rt { display: none; }
+[lang=ja] :is(.telling, #tale) { line-height: 2.05; }
+[data-furigana=off]:lang(ja) :is(.telling, #tale) { line-height: 1.8; }
+:lang(ja) em { font-style: normal; color: var(--muted); } /* Japanese has no italics */
+
 /* Seal (ofuda) on collected yokai */
 .ofuda {
   position: absolute; left: 10px; top: 0; writing-mode: vertical-rl;
@@ -178,6 +190,9 @@ dialog::backdrop { background: rgb(6 9 26 / .74); }
 .page { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .story { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tools { display: flex; gap: 18px; }
+.tools button { background: none; border: 0; padding: 8px 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.tools [aria-pressed=false] { color: var(--muted); text-decoration-style: dotted; }
 .close { background: none; border: 0; padding: 8px 0; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .story h2 { font: 400 clamp(30px, 3.4vw, 46px)/1.08 var(--display); letter-spacing: -.02em; overflow-wrap: break-word; }
 .kana { color: var(--muted); margin-top: 8px; font-size: 17px; }
@@ -190,6 +205,11 @@ dialog::backdrop { background: rgb(6 9 26 / .74); }
 .eyes path { fill: none; stroke: var(--line); stroke-width: 1.4; }
 .eyes .on path { fill: #fff; stroke: #000; }
 .eyes circle { fill: var(--red); }
+.tale { margin-top: 14px; display: grid; gap: 6px; max-width: 62ch; }
+.tale h3 { margin: 0; font: 400 26px/1.3 var(--display); }
+.note { color: var(--muted); font-size: 14px; }
+#tale { margin-top: 12px; font-size: 17.5px; line-height: 1.68; display: grid; gap: 1em; overflow-wrap: anywhere; }
+#tale hr { width: 6px; height: 6px; margin: .4em 0; border: 0; border-radius: 50%; background: currentColor; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row button:not(.primary) { background: transparent; border: 1.5px solid var(--line); border-radius: 6px; padding: 9px 16px; font-weight: 700; }
 .row button:not(.primary):hover { border-color: currentColor; }
@@ -235,7 +255,7 @@ dialog::backdrop { background: rgb(6 9 26 / .74); }
 }
 @media (max-width: 760px) {
   .cover { height: auto; grid-template-columns: auto minmax(0, 1fr); }
-  .spine { font-size: 40px; padding: 0 11px; grid-row: 1 / 3; }
+  .spine, html[lang=ja] .spine { font-size: 40px; padding: 0 11px; grid-row: 1 / 3; }
   .title { padding: 24px 16px 18px; gap: 14px; }
   h1 { font-size: clamp(34px, 12.4vw, 80px); }
   #blurb { font-size: 17px; }
@@ -246,7 +266,8 @@ dialog::backdrop { background: rgb(6 9 26 / .74); }
   .find { display: flex; gap: 8px; position: sticky; top: 0; z-index: 1; background: var(--page); padding: 12px 16px 8px; }
   .selects { padding: 0 16px 10px; flex-wrap: wrap; }
   .selects select { flex: 1 1 40%; }
-  .selects #region { flex-basis: 100%; }
+  .selects #region { flex-basis: 50%; }
+  .selects :is(#danger, #show) { order: 1; }
   .index { display: block; padding: 0 16px 36px; scroll-margin-top: 66px; }
   .types { position: static; display: flex; max-height: none; overflow: auto hidden; margin: 0 -16px; padding: 4px 16px; gap: 4px; scrollbar-width: none; }
   .types button { flex: none; background: var(--raised); min-height: 42px; }
